@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Federated Arithmetic Prototype</title>
+    <title>Federated Learning Numerical Prototype</title>
     <style>
         body {
             margin: 0;
@@ -175,16 +175,14 @@
 <body>
     <main class="container">
         <div class="card">
-            <h1>Federated Arithmetic Demonstration</h1>
-            <p>Enter an expression. The Coordinator will create tasks and distribute them to Participants A and B.</p>
+            <h1>Federated Learning Numerical Demonstration</h1>
+            <p>
+                Start a job where Participants calculate a local model parameter
+                from private numeric data. The Coordinator averages the returned
+                parameters weighted by their sample counts; local data stays
+                with each Participant.
+            </p>
             <form action="/run" method="post">
-                <input
-                    type="text"
-                    name="expression"
-                    value="{{ expression }}"
-                    aria-label="Arithmetic expression"
-                    required
-                >
                 <button type="submit">Run experiment</button>
             </form>
             {% if error %}
@@ -199,28 +197,28 @@
                 <div class="workflow-stage completed">
                     <span class="stage-number">1</span>
                     <span class="stage-label">User</span>
-                    <span class="stage-detail">Submitted expression</span>
+                    <span class="stage-detail">Started the training job</span>
                 </div>
                 <div class="workflow-stage completed">
                     <span class="stage-number">2</span>
                     <span class="stage-label">Coordinator</span>
-                    <span class="stage-detail">Created and assigned tasks</span>
+                    <span class="stage-detail">Created and assigned local tasks</span>
                 </div>
                 <div class="workflow-stage completed">
                     <span class="stage-number">3</span>
                     <span class="stage-label">Participants</span>
-                    <span class="stage-detail">Calculated local portions</span>
+                    <span class="stage-detail">Calculated local parameters</span>
                 </div>
                 <div class="workflow-stage completed">
                     <span class="stage-number">4</span>
                     <span class="stage-label">Result collection</span>
-                    <span class="stage-detail">Returned all local results</span>
+                    <span class="stage-detail">Returned local updates</span>
                 </div>
                 <div class="{% if status == 'COMPLETED' %}workflow-stage completed{% else %}workflow-stage active{% endif %}">
                     <span class="stage-number">5</span>
-                    <span class="stage-label">Global result</span>
+                    <span class="stage-label">Global parameter</span>
                     <span class="stage-detail">
-                        {% if final_result is defined %}Aggregation completed{% else %}Waiting for results{% endif %}
+                        {% if global_parameter is defined and global_parameter is not none %}Aggregation completed{% else %}Waiting for results{% endif %}
                     </span>
                 </div>
             </div>
@@ -239,8 +237,9 @@
                         <div>
                             {% for row in task_rows if row.participant_id == participant_id %}
                                 <div>
-                                    {{ row.task_id }}: <code>{{ row.expression }}</code>
-                                    → {{ row.local_result }}
+                                    {{ row.task_id }}: {{ row.parameter_name }}
+                                    = {{ row.local_parameter }}
+                                    ({{ row.sample_count }} samples)
                                 </div>
                             {% endfor %}
                         </div>
@@ -268,9 +267,9 @@
                     <tr>
                         <th>Task</th>
                         <th>Participant</th>
-                        <th>Expression</th>
-                        <th>Aggregation sign</th>
-                        <th>Local result</th>
+                        <th>Parameter</th>
+                        <th>Local parameter</th>
+                        <th>Sample count</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -278,9 +277,9 @@
                     <tr>
                         <td>{{ row.task_id }}</td>
                         <td>Participant {{ row.participant_id }}</td>
-                        <td><code>{{ row.expression }}</code></td>
-                        <td>{{ "+" if row.sign == 1 else "-" }}</td>
-                        <td>{{ row.local_result }}</td>
+                        <td>{{ row.parameter_name }}</td>
+                        <td>{{ row.local_parameter }}</td>
+                        <td>{{ row.sample_count }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -288,11 +287,11 @@
         </div>
         {% endif %}
 
-        {% if final_result is defined %}
+        {% if global_parameter is defined and global_parameter is not none %}
         <div class="card">
             <h2>Experiment status: {{ status }}</h2>
-            <p>Global result:</p>
-            <p class="result">{{ final_result }}</p>
+            <p>Global parameter (sample-weighted average):</p>
+            <p class="result">{{ global_parameter }}</p>
         </div>
         {% endif %}
     </main>

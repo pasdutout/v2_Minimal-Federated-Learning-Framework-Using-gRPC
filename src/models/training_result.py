@@ -5,4 +5,5 @@ from dataclasses import dataclass
 class TrainingResult:
     participant_id: str
     task_id: str
-    local_result: int | float
+    local_parameter: float
+    sample_count: int

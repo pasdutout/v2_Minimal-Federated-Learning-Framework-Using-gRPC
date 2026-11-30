@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 venv/
 .coverage
+
+# Local design notes and diagrams; keep out of the code-focused repository.
+/docs/

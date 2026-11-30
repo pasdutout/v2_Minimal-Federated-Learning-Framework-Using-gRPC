@@ -1,7 +1,6 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template
 
-from src.coordinator.coordinator import Coordinator
-from src.participant.participant_service import Participant
+from src.management.client import create_demo_coordinator
 
 
 app = Flask(__name__)
@@ -13,87 +12,60 @@ def create_app() -> Flask:
 
 @app.get("/")
 def index():
-    return render_template(
-        "index.html",
-        expression="(12 * 5) + (30 / 6) - (8 * 4) + (15 + 7)",
-    )
+    return render_template("index.html")
 
 
 @app.post("/run")
 def run():
-    expression = request.form.get("expression", "").strip()
-    if not expression:
-        return render_template(
-            "index.html",
-            expression=expression,
-            error="Please enter an arithmetic expression.",
-        )
-
-    coordinator = Coordinator()
-    coordinator.register_participant(Participant("A"))
-    coordinator.register_participant(Participant("B"))
+    coordinator = create_demo_coordinator()
     timeline = [
         "Coordinator started",
         "Participant A registered",
         "Participant B registered",
+        "Participant C registered",
     ]
 
     try:
-        job = coordinator.start_training("JOB_001", expression)
+        job = coordinator.create_training_job("JOB_001")
         timeline.append("Experiment JOB_001 created")
-        timeline.append(f"Expression received: {expression}")
-
-        tasks = coordinator.create_tasks(job.job_id)
-        timeline.append(f"{len(tasks)} training tasks created")
-
-        assigned_tasks = coordinator.distribute_tasks(job.job_id)
+        job = coordinator.start_training(job.job_id)
         task_rows = []
-        for task in assigned_tasks:
-            participant = coordinator._participants[task.participant_id]
+        for task in job.tasks:
+            result = job.results[task.task_id]
             timeline.append(
-                f"Task {task.task_id} assigned to Participant {participant.participant_id}"
+                f"Coordinator sent {task.parameter_name} task {task.task_id} "
+                f"to Participant {task.participant_id}"
             )
             timeline.append(
-                f"Participant {participant.participant_id} status changed to BUSY"
-            )
-            result = participant.execute_task(task)
-            coordinator.collect_result(result)
-            timeline.append(
-                f"Participant {participant.participant_id} calculated "
-                f"{task.expression} = {result.local_result}"
-            )
-            timeline.append(
-                f"Participant {participant.participant_id} status changed to IDLE"
+                f"Participant {result.participant_id} returned local parameter "
+                f"{result.local_parameter} from {result.sample_count} samples"
             )
             timeline.append(f"Coordinator collected result for {task.task_id}")
             task_rows.append(
                 {
                     "task_id": task.task_id,
-                    "participant_id": participant.participant_id,
-                    "expression": task.expression,
-                    "sign": task.sign,
-                    "local_result": result.local_result,
+                    "participant_id": task.participant_id,
+                    "parameter_name": task.parameter_name,
+                    "local_parameter": result.local_parameter,
+                    "sample_count": result.sample_count,
                 }
             )
 
-        final_result = coordinator.aggregate_results(job.job_id)
-        timeline.append("Coordinator aggregated all local results")
-        timeline.append(f"Global result: {final_result}")
+        timeline.append("Coordinator computed a sample-weighted average")
+        timeline.append(f"Global parameter: {job.global_parameter}")
         timeline.append("Experiment JOB_001 completed")
         status = coordinator.get_training_status(job.job_id)
 
         return render_template(
             "index.html",
-            expression=expression,
             timeline=timeline,
             task_rows=task_rows,
             status=status.status.value,
-            final_result=final_result,
+            global_parameter=status.global_parameter,
         )
-    except Exception as exc:
+    except ValueError as exc:
         return render_template(
             "index.html",
-            expression=expression,
             error=str(exc),
             timeline=timeline,
         )

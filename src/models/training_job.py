@@ -15,8 +15,8 @@ class TrainingJobStatus(str, Enum):
 @dataclass
 class TrainingJob:
     job_id: str
-    expression: str
+    parameter_name: str = "w"
     status: TrainingJobStatus = TrainingJobStatus.CREATED
     tasks: list[TrainingTask] = field(default_factory=list)
     results: dict[str, TrainingResult] = field(default_factory=dict)
-    final_result: int | float | None = None
+    global_parameter: float | None = None

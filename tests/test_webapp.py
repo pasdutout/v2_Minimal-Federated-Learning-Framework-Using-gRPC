@@ -5,23 +5,13 @@ def test_web_interface_page():
     with app.test_client() as client:
         response = client.get("/")
         assert response.status_code == 200
-        assert b"Federated Arithmetic Demonstration" in response.data
+        assert b"Federated Learning Numerical Demonstration" in response.data
 
 
-def test_web_interface_runs_expression():
+def test_web_interface_runs_numerical_training_job():
     with app.test_client() as client:
-        response = client.post(
-            "/run",
-            data={"expression": "(12 * 5) + (30 / 6) - (8 * 4) + (15 + 7)"},
-        )
+        response = client.post("/run")
         assert response.status_code == 200
         assert b"Experiment status: COMPLETED" in response.data
-        assert b"Global result" in response.data
-        assert b"55.0" in response.data
-
-
-def test_web_interface_rejects_empty_expression():
-    with app.test_client() as client:
-        response = client.post("/run", data={"expression": " "})
-        assert response.status_code == 200
-        assert b"Please enter an arithmetic expression." in response.data
+        assert b"sample-weighted average" in response.data
+        assert b"35.0" in response.data

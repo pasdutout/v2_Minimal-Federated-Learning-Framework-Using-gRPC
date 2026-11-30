@@ -5,7 +5,5 @@ from dataclasses import dataclass
 class TrainingTask:
     task_id: str
     job_id: str
-    expression: str
-    position: int
-    sign: int = 1
-    participant_id: str | None = None
+    participant_id: str
+    parameter_name: str
