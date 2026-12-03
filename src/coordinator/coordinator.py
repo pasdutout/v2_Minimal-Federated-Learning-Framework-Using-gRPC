@@ -1,5 +1,6 @@
 import math
 
+from src.coordinator.aggregation import sample_weighted_average
 from src.models.training_job import TrainingJob, TrainingJobStatus
 from src.models.training_result import TrainingResult
 from src.models.training_task import TrainingTask
@@ -78,15 +79,9 @@ class Coordinator:
             raise ValueError("No tasks exist for this job")
         if len(job.results) != len(job.tasks):
             raise ValueError("Cannot aggregate until all task results are collected")
-        total_samples = sum(
-            job.results[task.task_id].sample_count for task in job.tasks
+        job.global_parameter = sample_weighted_average(
+            job.results[task.task_id] for task in job.tasks
         )
-        weighted_sum = sum(
-            job.results[task.task_id].local_parameter
-            * job.results[task.task_id].sample_count
-            for task in job.tasks
-        )
-        job.global_parameter = weighted_sum / total_samples
         job.status = TrainingJobStatus.COMPLETED
         return job.global_parameter
 

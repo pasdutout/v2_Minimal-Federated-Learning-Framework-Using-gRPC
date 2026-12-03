@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package federated_learning.v1;
+
+// Coordinates participant registration and numerical federated-learning jobs.
+service CoordinatorService {
+  // Called by the Management Client before a job is created.
+  rpc RegisterParticipant(RegisterParticipantRequest)
+      returns (RegisterParticipantResponse);
+
+  // Creates a job without starting it or creating its tasks.
+  rpc CreateJob(CreateJobRequest) returns (CreateJobResponse);
+
+  // Starts a previously created job and creates tasks for registered participants.
+  rpc StartTraining(StartTrainingRequest) returns (StartTrainingResponse);
+
+  // Called by a Participant to pull its next assigned task.
+  rpc GetTrainingTask(GetTrainingTaskRequest) returns (GetTrainingTaskResponse);
+
+  // Called by a Participant to submit its local numerical result.
+  rpc SubmitTrainingResult(SubmitTrainingResultRequest)
+      returns (SubmitTrainingResultResponse);
+
+  // Called by the Management Client to retrieve job progress and final result.
+  rpc GetTrainingStatus(GetTrainingStatusRequest)
+      returns (GetTrainingStatusResponse);
+}
+
+message RegisterParticipantRequest {
+  string participant_id = 1;
+}
+
+message RegisterParticipantResponse {
+  string participant_id = 1;
+}
+
+message CreateJobRequest {
+  string job_id = 1;
+  // The monolithic prototype defaults this to "w" when omitted.
+  string parameter_name = 2;
+}
+
+message CreateJobResponse {
+  string job_id = 1;
+  JobStatus status = 2;
+}
+
+message StartTrainingRequest {
+  string job_id = 1;
+}
+
+message StartTrainingResponse {
+  string job_id = 1;
+  JobStatus status = 2;
+}
+
+message GetTrainingTaskRequest {
+  string participant_id = 1;
+}
+
+message GetTrainingTaskResponse {
+  oneof assignment {
+    TrainingTask task = 1;
+    NoTrainingTask no_task = 2;
+  }
+}
+
+message NoTrainingTask {}
+
+message TrainingTask {
+  string task_id = 1;
+  string job_id = 2;
+  string participant_id = 3;
+  string parameter_name = 4;
+}
+
+message SubmitTrainingResultRequest {
+  string participant_id = 1;
+  string task_id = 2;
+  double local_parameter = 3;
+  uint64 sample_count = 4;
+}
+
+message SubmitTrainingResultResponse {
+  string task_id = 1;
+}
+
+message GetTrainingStatusRequest {
+  string job_id = 1;
+}
+
+message GetTrainingStatusResponse {
+  string job_id = 1;
+  JobStatus status = 2;
+  oneof result {
+    double global_parameter = 3;
+  }
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  JOB_STATUS_CREATED = 1;
+  JOB_STATUS_RUNNING = 2;
+  JOB_STATUS_COMPLETED = 3;
+  JOB_STATUS_FAILED = 4;
+}

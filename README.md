@@ -28,8 +28,8 @@ Management Client displays the global parameter
 The Management Client registers participants and creates jobs separately from
 starting them. Once started, the Coordinator assigns tasks, invokes each
 Participant in-process, collects the local parameters and sample counts, and
-calculates the global parameter. This is still a monolithic application; the
-next phase will move the components into independent gRPC services.
+calculates the global parameter. This section describes the monolithic
+implementation; the gRPC Coordinator work in progress is described below.
 
 ## Example
 
@@ -74,14 +74,42 @@ python -m src.webapp
 Then visit `http://127.0.0.1:5000` and run the experiment to view job creation,
 task assignment, local parameter computation, result collection, and averaging.
 
-Install the test dependency first if needed:
+Install the project dependencies first if needed:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-## Future evolution
+## Distributed Coordinator (in progress)
 
-The next phase will transform the Coordinator, Participants, and Management
-Client into independent services communicating through gRPC and Protocol
-Buffers. gRPC is not implemented in this prototype.
+The first distributed component is a Python gRPC Coordinator. Its Protocol
+Buffers contract is in `proto/federated_learning.proto`, with generated Python
+bindings in the same directory.
+
+The Management Client registers Participants, creates a job, and starts it as
+a separate action. The Coordinator creates one task per registered
+Participant. Each Participant will retrieve its task through `GetTrainingTask`
+and submit its local numerical result and sample count through
+`SubmitTrainingResult`. Once every result has arrived, the Coordinator
+calculates the sample-weighted global parameter.
+
+The Coordinator service is implemented and tested; the Management Client and
+Participant gRPC clients are not yet implemented. The full distributed
+workflow and independent-process demo are therefore still pending.
+
+Run the Coordinator:
+
+```powershell
+python -m src.coordinator.server
+```
+
+Run the tests, including the Coordinator RPC tests:
+
+```powershell
+python -m pytest
+```
+
+The Coordinator keeps its state in memory and listens on `127.0.0.1:50051`
+without transport security. This server is for local development and testing,
+not deployment. Tasks are currently claimed once when retrieved; recovery if a
+Participant stops before submitting a result is not implemented.

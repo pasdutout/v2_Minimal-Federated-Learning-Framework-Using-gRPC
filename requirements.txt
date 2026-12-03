@@ -1,2 +1,5 @@
 pytest>=8.0
 Flask>=3.0
+grpcio>=1.86.0
+grpcio-tools>=1.86.0
+protobuf>=7.35.1
