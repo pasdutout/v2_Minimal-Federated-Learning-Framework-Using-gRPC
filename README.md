@@ -88,20 +88,45 @@ bindings in the same directory.
 
 The Management Client registers Participants, creates a job, and starts it as
 a separate action. The Coordinator creates one task per registered
-Participant. Each Participant will retrieve its task through `GetTrainingTask`
-and submit its local numerical result and sample count through
+Participant. Each Participant retrieves its task through `GetTrainingTask`
+and submits its local numerical result and sample count through
 `SubmitTrainingResult`. Once every result has arrived, the Coordinator
 calculates the sample-weighted global parameter.
 
-The Coordinator service is implemented and tested; the Management Client and
-Participant gRPC clients are not yet implemented. The full distributed
-workflow and independent-process demo are therefore still pending.
+The Coordinator service, numerical Participant gRPC client, and Management
+gRPC CLI are implemented and tested. The CLI registers Participants, creates a
+job, starts it as a separate action, and queries status. The Coordinator and
+Participants communicate through gRPC; Participant data is not sent to the
+Coordinator.
 
 Run the Coordinator:
 
 ```powershell
 python -m src.coordinator.server
 ```
+
+Run a Participant in another terminal. Its data is supplied to that local
+process, not to the Coordinator:
+
+```powershell
+python -m src.participant.grpc_client --participant-id A --data 10
+```
+
+The Participant retries while waiting for registration or a task, computes
+its local mean after pulling its task, submits the result, and exits. Start a
+second Participant with a unique ID and its own `--data` values.
+
+Run the Management CLI in another terminal:
+
+```powershell
+python -m src.management.grpc_client
+```
+
+Enter participant IDs `A` and `B`, then submit a blank ID to finish
+registration. Create a job, then use the separate `start` action. Each
+Participant computes and submits its result, then exits. Use `status` with the
+job ID to view the final state and global parameter. With Participant A data
+`10` and Participant B data `20,30`, the expected weighted result is `20`.
 
 Run the tests, including the Coordinator RPC tests:
 
@@ -112,4 +137,6 @@ python -m pytest
 The Coordinator keeps its state in memory and listens on `127.0.0.1:50051`
 without transport security. This server is for local development and testing,
 not deployment. Tasks are currently claimed once when retrieved; recovery if a
-Participant stops before submitting a result is not implemented.
+Participant stops before submitting a result is not implemented. The
+distributed Python implementation is a numerical prototype; the project still
+requires a second programming language.
